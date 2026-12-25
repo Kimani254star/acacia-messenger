@@ -5,24 +5,42 @@
         navigator.serviceWorker.register('sw.js').catch(err => console.warn('Offline support unavailable:', err));
     }
 
+    // Floating "Install app" pill with a close button, the same as in Acacia POS.
+    // It sits 140px up so it does not cover Send, Help or "Talk to us".
     let prompt = null, button = null;
+    const KEY = 'acx_install_hidden';
+    const standalone = () => window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone === true;
     const remove = () => { button?.remove(); button = null; };
+    const hidden = () => { try { return !!sessionStorage.getItem(KEY); } catch (e) { return false; } };
+
+    const show = () => {
+        if (button || !prompt || !document.body) return;
+        button = document.createElement('div');
+        button.style.cssText = 'position:fixed;right:16px;bottom:140px;z-index:2147483000;display:flex;align-items:center;gap:6px;background:#1B3B2B;color:#fff;border-radius:999px;padding:5px 6px;font:600 13px system-ui,Segoe UI,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.28)';
+        button.innerHTML = '<button type="button" style="border:0;background:none;color:inherit;font:inherit;padding:4px 4px 4px 10px;cursor:pointer">Install app</button>' +
+            '<button type="button" data-x aria-label="Hide install button" style="border:0;background:none;color:inherit;font-size:16px;line-height:1;padding:4px 8px;opacity:.85;cursor:pointer">&times;</button>';
+        button.addEventListener('click', async e => {
+            if (e.target.hasAttribute('data-x')) {
+                try { sessionStorage.setItem(KEY, '1'); } catch (x) {}
+                remove();
+                return;
+            }
+            if (!prompt) return;
+            const p = prompt;
+            prompt = null;
+            remove();
+            p.prompt();
+            await p.userChoice;
+        });
+        document.body.appendChild(button);
+    };
 
     window.addEventListener('beforeinstallprompt', e => {
         e.preventDefault();
         prompt = e;
-        if (button) return;
-        button = document.createElement('button');
-        button.type = 'button';
-        button.textContent = 'Install app';
-        button.style.cssText = 'position:fixed;left:14px;bottom:14px;z-index:60;padding:10px 18px;border:0;border-radius:999px;background:#1B3B2B;color:#fff;font:600 13px Inter,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.3);cursor:pointer';
-        button.addEventListener('click', async () => {
-            remove();
-            prompt.prompt();
-            await prompt.userChoice;
-            prompt = null;
-        });
-        document.body.appendChild(button);
+        if (standalone() || hidden()) return;
+        if (document.body) show();
+        else document.addEventListener('DOMContentLoaded', show, { once: true });
     });
     window.addEventListener('appinstalled', remove);
 })();

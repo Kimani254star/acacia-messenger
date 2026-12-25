@@ -123,6 +123,17 @@
     };
     let lastSaved = JSON.stringify(snapshot());
 
+    // Tells Support this user is active in Messenger (at most once every 5 minutes).
+    let lastBeat = 0;
+    function beat() {
+        if (!user || document.hidden || Date.now() - lastBeat < 300000) return;
+        lastBeat = Date.now();
+        fetch(BASE + 'rpc/acx_heartbeat', {
+            method: 'POST', headers: headers(),
+            body: JSON.stringify({ p_company: user.companyId, p_app: 'Messenger', p_user: user.email, p_role: String(user.role || '') })
+        }).catch(() => {});
+    }
+
     function start(signedIn) {
         user = signedIn;
         const owner = user.companyId + '|' + user.email;
@@ -134,6 +145,7 @@
         put(OWNER_KEY, owner);
         lastSaved = JSON.stringify(snapshot());
         sync();
+        beat();
     }
 
     async function login(company, email, password) {
@@ -147,7 +159,7 @@
             const rows = await res.json();
             if (!rows.length) return { ok: false, error: 'Wrong email, company name or password' };
             const data = rows[0].data || {};
-            const signedIn = { email, companyId: data.companyId || rows[0].company_id, companyName: data.companyName || company };
+            const signedIn = { email, role: data.role || '', companyId: data.companyId || rows[0].company_id, companyName: data.companyName || company };
             put(SESS_KEY, JSON.stringify(rows.map(r => r.session).filter(Boolean)));
             put(USER_KEY, JSON.stringify(signedIn));
             start(signedIn);
@@ -180,4 +192,5 @@
     window.addEventListener('focus', sync);
     window.addEventListener('online', sync);
     setInterval(sync, 20000);
+    setInterval(beat, 60000);
 })();
