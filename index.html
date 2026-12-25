@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Acacia Messenger</title>
+    <link rel="manifest" href="manifest.webmanifest">
+    <meta name="theme-color" content="#1B3B2B">
+    <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter + Web Fonts for Font Selector -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Lato:wght@300;400;700&family=Merriweather:wght@300;400;700&family=Montserrat:wght@300;400;500;600;700&family=Noto+Sans:wght@300;400;500;600;700&family=Noto+Serif:wght@400;700&family=Nunito:wght@300;400;600;700&family=Open+Sans:wght@300;400;500;600;700&family=Playfair+Display:wght@400;600;700&family=Poppins:wght@300;400;500;600;700&family=Quicksand:wght@400;500;600;700&family=Roboto:wght@300;400;500;700&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="bg-acacia-cream dark:bg-acacia-forestDark text-acacia-bark dark:text-stone-100 antialiased overflow-hidden select-none sm:select-auto transition-colors duration-300">
+    <!-- Hidden File Inputs for Multimedia & Document Attachments -->
+    <input type="file" id="image-file-input" accept="image/*,video/*" multiple class="hidden">
+    <input type="file" id="doc-file-input" accept=".pdf,.txt,.doc,.docx,.zip,.csv,.json,.xlsx,audio/*" multiple class="hidden">
+
+    <!-- App Container -->
+    <div id="app" class="flex h-screen w-full relative overflow-hidden">
+
+        <!-- 1. LEFT SIDEBAR: Stories, Tabs, Search & Conversations -->
+        <aside id="sidebar" class="w-full md:w-80 lg:w-96 flex-shrink-0 flex flex-col border-r border-stone-200 dark:border-acacia-forestLight bg-white dark:bg-acacia-forest h-full z-20 absolute md:relative inset-0 slide-panel translate-x-0">
+            
+            <!-- Sidebar Header -->
+            <div class="px-4 py-3 border-b border-stone-100 dark:border-acacia-forestLight flex items-center justify-between flex-shrink-0">
+                <div class="flex items-center gap-2.5">
+                    <!-- Custom Inline SVG Acacia Tree Logo -->
+                    <div class="w-9 h-9 rounded-xl bg-acacia-forest dark:bg-acacia-gold flex items-center justify-center shadow-sm text-acacia-gold dark:text-acacia-forestDark flex-shrink-0">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5">
+                            <path d="M12 22v-9" />
+                            <path d="M12 13l-4-3" />
+                            <path d="M12 13l4-3" />
+                            <path d="M3 10c0-3.5 4-6 9-6s9 2.5 9 6c0 1.5-2 2.5-9 2.5S3 11.5 3 10z" />
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="font-bold text-base tracking-tight text-acacia-forest dark:text-acacia-cream leading-tight">Acacia</h1>
+                        <p class="text-[10px] font-semibold text-acacia-gold uppercase tracking-wider">Messenger</p>
+                    </div>
+                </div>
+
+                <!-- Header Actions -->
+                <div class="flex items-center gap-1">
+                    <button id="settings-btn" title="Settings & Profile" class="p-2 rounded-full hover:bg-stone-100 dark:hover:bg-acacia-forestLight text-stone-600 dark:text-acacia-cream transition-colors">
+                        <i data-lucide="settings" class="w-4 h-4"></i>
+                    </button>
+                    <button id="theme-toggle" title="Toggle Dark/Light Mode" class="p-2 rounded-full hover:bg-stone-100 dark:hover:bg-acacia-forestLight text-stone-600 dark:text-acacia-cream transition-colors">
+                        <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
+                        <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-acacia-amber"></i>
+                    </button>
+                    <button id="new-chat-btn" title="New Chat / Group" class="p-2 rounded-full bg-acacia-gold hover:bg-acacia-amber text-white shadow-sm transition-transform active:scale-95 ml-0.5">
+                        <i data-lucide="message-square-plus" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Status / Stories Strip -->
+            <div class="px-3 py-2.5 border-b border-stone-100 dark:border-acacia-forestLight/60 flex-shrink-0">
+                <div id="stories-strip" class="flex items-center gap-3 overflow-x-auto no-scrollbar pb-0.5">
+                    <!-- Rendered dynamically -->
+                </div>
+            </div>
+
+            <!-- Search Bar -->
+            <div class="p-3 pb-2 flex-shrink-0">
+                <div class="relative">
+                    <i data-lucide="search" class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-stone-400"></i>
+                    <input type="text" id="search-input" placeholder="Search chats or messages... (Ctrl+K)" 
+                        class="w-full pl-9 pr-4 py-2 rounded-xl bg-acacia-cream dark:bg-acacia-forestDark text-xs sm:text-sm text-stone-800 dark:text-stone-100 placeholder-stone-400 border border-transparent focus:border-acacia-gold focus:outline-none transition-colors">
+                </div>
+            </div>
+
+            <!-- Filter Tabs: All, Unread, Groups, Starred -->
+            <div id="filter-tabs" class="px-3 pb-2 flex items-center gap-1.5 border-b border-stone-100 dark:border-acacia-forestLight/60 flex-shrink-0 overflow-x-auto no-scrollbar">
+                <button data-tab="all" class="tab-btn px-3 py-1 rounded-full text-xs font-semibold transition-colors bg-acacia-forest dark:bg-acacia-gold text-acacia-cream dark:text-acacia-forestDark">All</button>
+                <button data-tab="unread" class="tab-btn px-3 py-1 rounded-full text-xs font-medium transition-colors text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-acacia-forestLight">Unread</button>
+                <button data-tab="groups" class="tab-btn px-3 py-1 rounded-full text-xs font-medium transition-colors text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-acacia-forestLight">Groups</button>
+                <button data-tab="starred" class="tab-btn px-3 py-1 rounded-full text-xs font-medium transition-colors text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-acacia-forestLight">Starred</button>
+            </div>
+
+            <!-- Contact List -->
+            <div id="contact-list" class="flex-1 overflow-y-auto p-2 space-y-1">
+                <!-- Dynamically populated by JS -->
+            </div>
+        </aside>
+
+        <!-- 2. MAIN CHAT AREA -->
+        <main id="chat-area" class="flex-1 flex flex-col h-full wallpaper-acacia relative z-10 w-full">
+
+            <!-- Drag-and-Drop Overlay -->
+            <div id="drop-overlay" class="hidden absolute inset-0 bg-acacia-forest/85 dark:bg-acacia-forestDark/90 backdrop-blur-sm z-40 flex flex-col items-center justify-center p-6 text-center pointer-events-none">
+                <div class="w-full max-w-md border-2 border-dashed border-acacia-amber rounded-3xl p-10 bg-white/10 text-white space-y-3">
+                    <div class="w-16 h-16 mx-auto rounded-2xl bg-acacia-gold/30 flex items-center justify-center text-acacia-amber">
+                        <i data-lucide="upload-cloud" class="w-9 h-9"></i>
+                    </div>
+                    <h3 class="text-xl font-bold">Drop files to share</h3>
+                    <p class="text-xs text-acacia-lightGold/80">Images, videos, audio, or documents will be staged for preview before sending.</p>
+                </div>
+            </div>
+            
+            <!-- Chat Header -->
+            <header id="chat-header" class="h-16 px-3 sm:px-5 border-b border-stone-200 dark:border-acacia-forestLight bg-white/95 dark:bg-acacia-forest/95 backdrop-blur-md flex items-center justify-between flex-shrink-0 z-10">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <!-- Mobile Back Button -->
+                    <button id="back-to-list-btn" class="md:hidden p-1.5 -ml-1 rounded-full hover:bg-stone-100 dark:hover:bg-acacia-forestLight text-stone-600 dark:text-stone-200">
+                        <i data-lucide="chevron-left" class="w-5 h-5"></i>
+                    </button>
+                    
+                    <!-- Contact Avatar & Info -->
+                    <div id="header-contact-trigger" class="flex items-center gap-3 cursor-pointer min-w-0 group">
+                        <div class="relative flex-shrink-0">
+                            <img id="active-avatar" src="https://placehold.co/100x100/1B3B2B/FDF3D7?text=AW" alt="Avatar" class="w-10 h-10 rounded-full object-cover ring-2 ring-acacia-gold/30 group-hover:ring-acacia-gold transition-all">
+                            <span id="active-status-dot" class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-acacia-forest"></span>
+                        </div>
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-1.5">
+                                <h2 id="active-name" class="font-semibold text-stone-900 dark:text-acacia-cream truncate text-sm sm:text-base">Amina Wanjiku</h2>
+                                <i id="active-muted-icon" data-lucide="bell-off" class="w-3.5 h-3.5 text-stone-400 hidden flex-shrink-0"></i>
+                            </div>
+                            <p id="active-status-text" class="text-xs text-emerald-600 dark:text-emerald-400 font-medium truncate">Online</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Header Action Icons -->
+                <div class="flex items-center gap-0.5 sm:gap-1.5">
+                    <button id="inchat-search-toggle" title="Search in conversation" class="p-2 rounded-full hover:bg-stone-100 dark:hover:bg-acacia-forestLight text-acacia-forest dark:text-acacia-cream transition-colors">
+                        <i data-lucide="search" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+                    </button>
+                    <button id="voice-call-btn" title="Voice Call" class="p-2 rounded-full hover:bg-stone-100 dark:hover:bg-acacia-forestLight text-acacia-forest dark:text-acacia-cream transition-colors">
+                        <i data-lucide="phone" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+                    </button>
+                    <button id="video-call-btn" title="Video Call" class="p-2 rounded-full hover:bg-stone-100 dark:hover:bg-acacia-forestLight text-acacia-forest dark:text-acacia-cream transition-colors">
+                        <i data-lucide="video" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+                    </button>
+                    <button id="toggle-info-btn" title="Contact Info" class="p-2 rounded-full hover:bg-stone-100 dark:hover:bg-acacia-forestLight text-acacia-forest dark:text-acacia-cream transition-colors">
+                        <i data-lucide="info" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+                    </button>
+                </div>
+            </header>
+
+            <!-- In-Chat Search Bar (Collapsible) -->
+            <div id="inchat-search-bar" class="hidden px-4 py-2 bg-white dark:bg-acacia-forest border-b border-stone-200 dark:border-acacia-forestLight flex items-center gap-2 z-10 flex-shrink-0">
+                <i data-lucide="search" class="w-4 h-4 text-acacia-gold flex-shrink-0"></i>
+                <input type="text" id="inchat-search-input" placeholder="Find in this chat..." class="flex-1 bg-transparent text-sm focus:outline-none text-stone-800 dark:text-stone-100">
+                <span id="inchat-search-count" class="text-xs text-stone-400 font-medium px-1"></span>
+                <button id="inchat-prev-btn" class="p-1 rounded hover:bg-stone-100 dark:hover:bg-acacia-forestLight text-stone-500"><i data-lucide="chevron-up" class="w-4 h-4"></i></button>
+                <button id="inchat-next-btn" class="p-1 rounded hover:bg-stone-100 dark:hover:bg-acacia-forestLight text-stone-500"><i data-lucide="chevron-down" class="w-4 h-4"></i></button>
+                <button id="inchat-close-btn" class="p-1 rounded hover:bg-stone-100 dark:hover:bg-acacia-forestLight text-stone-500"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+
+            <!-- Pinned Message Banner (Collapsible) -->
+            <div id="pinned-banner" class="hidden px-4 py-2 bg-acacia-lightGold/90 dark:bg-acacia-forestLight/90 border-b border-acacia-gold/30 flex items-center justify-between gap-3 cursor-pointer hover:bg-acacia-lightGold transition-colors z-10 flex-shrink-0">
+                <div class="flex items-center gap-2.5 min-w-0 flex-1" onclick="jumpToPinnedMessage()">
+                    <i data-lucide="pin" class="w-4 h-4 text-acacia-gold flex-shrink-0"></i>
+                    <div class="min-w-0">
+                        <p class="text-[10px] font-bold uppercase tracking-wider text-acacia-gold">Pinned Message</p>
+                        <p id="pinned-banner-text" class="text-xs text-stone-800 dark:text-stone-100 truncate font-medium"></p>
+                    </div>
+                </div>
+                <button onclick="unpinMessage(event)" title="Unpin message" class="p-1 rounded-full hover:bg-black/10 text-stone-500 dark:text-stone-300">
+                    <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                </button>
+            </div>
+
+            <!-- Message Thread -->
+            <div id="message-thread" class="flex-1 overflow-y-auto p-3 sm:p-6 space-y-3">
+                <!-- Messages dynamically rendered here -->
+            </div>
+
+            <!-- Floating Scroll-to-Bottom Button -->
+            <button type="button" id="scroll-bottom-btn" onclick="scrollToBottom()" title="Scroll to latest"
+                class="hidden absolute bottom-24 right-4 sm:right-6 z-20 p-2.5 rounded-full bg-acacia-forest dark:bg-acacia-gold text-acacia-gold dark:text-acacia-forestDark shadow-xl border border-acacia-gold/30 hover:scale-105 transition-transform">
+                <i data-lucide="chevron-down" class="w-5 h-5"></i>
+            </button>
+
+            <!-- Typing Indicator Container -->
+            <div id="typing-indicator" class="hidden px-4 sm:px-6 pb-2 flex-shrink-0">
+                <div class="inline-flex items-center gap-2 bg-white dark:bg-acacia-forest px-3.5 py-2 rounded-2xl rounded-bl-sm shadow-sm border border-stone-100 dark:border-acacia-forestLight">
+                    <span class="typing-dot w-2 h-2 rounded-full bg-acacia-gold"></span>
+                    <span class="typing-dot w-2 h-2 rounded-full bg-acacia-gold"></span>
+                    <span class="typing-dot w-2 h-2 rounded-full bg-acacia-gold"></span>
+                    <span id="typing-text" class="text-xs text-stone-500 dark:text-stone-400 ml-1">typing...</span>
+                </div>
+            </div>
+
+            <!-- Emoji Picker Popover (Categorized) -->
+            <div id="emoji-picker" class="hidden absolute bottom-20 left-3 sm:left-6 bg-white dark:bg-acacia-forest border border-stone-200 dark:border-acacia-forestLight rounded-2xl shadow-2xl p-3 z-30 w-72">
+                <div class="flex items-center gap-1 border-b border-stone-100 dark:border-acacia-forestLight pb-2 mb-2 text-xs font-medium" id="emoji-categories">
+                    <!-- Populated via JS -->
+                </div>
+                <div id="emoji-grid" class="grid grid-cols-7 gap-1 text-xl max-h-48 overflow-y-auto">
+                    <!-- Populated via JS -->
+                </div>
+            </div>
+
+            <!-- Attachment Popover Menu -->
+            <div id="attach-menu" class="hidden absolute bottom-20 left-12 sm:left-16 bg-white dark:bg-acacia-forest border border-stone-200 dark:border-acacia-forestLight rounded-2xl shadow-2xl p-2 z-30 w-56 space-y-1">
+                <button type="button" id="attach-media-opt" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-acacia-cream dark:hover:bg-acacia-forestLight text-left transition-colors">
+                    <span class="w-8 h-8 rounded-lg bg-amber-100 dark:bg-amber-900/40 text-acacia-gold flex items-center justify-center flex-shrink-0"><i data-lucide="images" class="w-4 h-4"></i></span>
+                    <div>
+                        <p class="text-xs font-semibold text-stone-800 dark:text-stone-100">Photos & Videos</p>
+                        <p class="text-[10px] text-stone-400">Select multiple files</p>
+                    </div>
+                </button>
+                <button type="button" id="attach-doc-opt" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-acacia-cream dark:hover:bg-acacia-forestLight text-left transition-colors">
+                    <span class="w-8 h-8 rounded-lg bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-400 flex items-center justify-center flex-shrink-0"><i data-lucide="file-text" class="w-4 h-4"></i></span>
+                    <div>
+                        <p class="text-xs font-semibold text-stone-800 dark:text-stone-100">Document / Audio</p>
+                        <p class="text-[10px] text-stone-400">PDF, TXT, DOCX, ZIP, MP3</p>
+                    </div>
+                </button>
+                <button type="button" id="attach-camera-opt" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-acacia-cream dark:hover:bg-acacia-forestLight text-left transition-colors">
+                    <span class="w-8 h-8 rounded-lg bg-rose-100 dark:bg-rose-900/40 text-rose-600 dark:text-rose-400 flex items-center justify-center flex-shrink-0"><i data-lucide="camera" class="w-4 h-4"></i></span>
+                    <div>
+                        <p class="text-xs font-semibold text-stone-800 dark:text-stone-100">Camera Capture</p>
+                        <p class="text-[10px] text-stone-400">Snap photo or record video</p>
+                    </div>
+                </button>
+                <button type="button" id="attach-poll-opt" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-acacia-cream dark:hover:bg-acacia-forestLight text-left transition-colors">
+                    <span class="w-8 h-8 rounded-lg bg-indigo-100 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-400 flex items-center justify-center flex-shrink-0"><i data-lucide="bar-chart-2" class="w-4 h-4"></i></span>
+                    <div>
+                        <p class="text-xs font-semibold text-stone-800 dark:text-stone-100">Create Poll</p>
+                        <p class="text-[10px] text-stone-400">Interactive voting card</p>
+                    </div>
+                </button>
+                <button type="button" id="attach-location-opt" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-acacia-cream dark:hover:bg-acacia-forestLight text-left transition-colors">
+                    <span class="w-8 h-8 rounded-lg bg-teal-100 dark:bg-teal-900/40 text-teal-600 dark:text-teal-400 flex items-center justify-center flex-shrink-0"><i data-lucide="map-pin" class="w-4 h-4"></i></span>
+                    <div>
+                        <p class="text-xs font-semibold text-stone-800 dark:text-stone-100">Share Location</p>
+                        <p class="text-[10px] text-stone-400">Current GPS pin card</p>
+                    </div>
+                </button>
+            </div>
+
+            <!-- Composer Footer -->
+            <footer class="p-2.5 sm:p-3.5 bg-white dark:bg-acacia-forest border-t border-stone-200 dark:border-acacia-forestLight flex-shrink-0 relative">
+                
+                <!-- Quick Reply Templates -->
+                <div id="quick-replies-bar" class="max-w-5xl mx-auto mb-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                    <!-- Rendered dynamically from custom templates -->
+                </div>
+
+                <!-- Reply / Edit Preview Banner -->
+                <div id="composer-preview" class="hidden max-w-5xl mx-auto mb-2 px-3 py-2 rounded-xl bg-acacia-cream dark:bg-acacia-forestDark border-l-4 border-acacia-gold flex items-center justify-between gap-3">
+                    <div class="min-w-0">
+                        <p id="composer-preview-label" class="text-[11px] font-bold text-acacia-gold uppercase tracking-wider">Replying to Amina</p>
+                        <p id="composer-preview-text" class="text-xs text-stone-600 dark:text-stone-300 truncate"></p>
+                    </div>
+                    <button type="button" id="cancel-preview-btn" class="p-1 rounded-full hover:bg-stone-200 dark:hover:bg-acacia-forestLight text-stone-500">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <!-- Standard Message Composer -->
+                <form id="message-form" class="flex items-end gap-1.5 sm:gap-2 max-w-5xl mx-auto">
+                    <button type="button" id="emoji-btn" title="Emoji" class="p-2.5 rounded-xl hover:bg-stone-100 dark:hover:bg-acacia-forestLight text-stone-500 dark:text-stone-300 transition-colors flex-shrink-0">
+                        <i data-lucide="smile" class="w-5 h-5"></i>
+                    </button>
+                    <button type="button" id="attach-btn" title="Attach Media or File" class="p-2.5 rounded-xl hover:bg-stone-100 dark:hover:bg-acacia-forestLight text-stone-500 dark:text-stone-300 transition-colors flex-shrink-0">
+                        <i data-lucide="paperclip" class="w-5 h-5"></i>
+                    </button>
+                    <div class="flex-1 relative">
+                        <textarea id="message-input" rows="1" placeholder="Write a message..." 
+                            class="w-full py-2.5 px-4 rounded-2xl bg-acacia-cream dark:bg-acacia-forestDark text-stone-900 dark:text-stone-100 placeholder-stone-400 border border-stone-200 dark:border-acacia-forestLight focus:border-acacia-gold focus:outline-none resize-none max-h-32 text-sm sm:text-base transition-colors"></textarea>
+                    </div>
+                    <button type="button" id="dictate-btn" title="Voice-to-Text Dictation" class="p-2.5 rounded-xl hover:bg-stone-100 dark:hover:bg-acacia-forestLight text-stone-500 dark:text-stone-300 transition-colors flex-shrink-0">
+                        <i data-lucide="speech" class="w-5 h-5"></i>
+                    </button>
+                    <button type="button" id="voice-record-btn" title="Record Voice Note" class="p-2.5 rounded-xl hover:bg-stone-100 dark:hover:bg-acacia-forestLight text-stone-600 dark:text-stone-300 transition-colors flex-shrink-0">
+                        <i data-lucide="mic" class="w-5 h-5"></i>
+                    </button>
+                    <button type="submit" id="send-btn" title="Send Message" class="hidden p-2.5 rounded-xl bg-acacia-forest dark:bg-acacia-gold hover:bg-acacia-forestLight dark:hover:bg-acacia-amber text-acacia-gold dark:text-acacia-forestDark shadow-md transition-all active:scale-95 flex-shrink-0">
+                        <i data-lucide="send" class="w-5 h-5"></i>
+                    </button>
+                </form>
+
+                <!-- Active Voice Recording Bar -->
+                <div id="voice-recording-bar" class="hidden max-w-5xl mx-auto flex items-center justify-between gap-3 py-1 px-2">
+                    <button type="button" id="cancel-voice-btn" class="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-900/30 text-rose-600 dark:text-rose-400 hover:bg-rose-100 transition-colors">
+                        <i data-lucide="trash-2" class="w-5 h-5"></i>
+                    </button>
+                    <div class="flex-1 flex items-center justify-center gap-3">
+                        <span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse"></span>
+                        <span id="voice-timer" class="font-mono text-sm font-semibold text-stone-800 dark:text-stone-100">0:00</span>
+                        <div class="flex items-end gap-0.5 h-6">
+                            <span class="wave-bar w-1 h-3 bg-acacia-gold rounded-full" style="animation-delay: 0.1s"></span>
+                            <span class="wave-bar w-1 h-5 bg-acacia-gold rounded-full" style="animation-delay: 0.3s"></span>
+                            <span class="wave-bar w-1 h-6 bg-acacia-gold rounded-full" style="animation-delay: 0.05s"></span>
+                            <span class="wave-bar w-1 h-4 bg-acacia-gold rounded-full" style="animation-delay: 0.25s"></span>
+                            <span class="wave-bar w-1 h-6 bg-acacia-gold rounded-full" style="animation-delay: 0.4s"></span>
+                            <span class="wave-bar w-1 h-3 bg-acacia-gold rounded-full" style="animation-delay: 0.15s"></span>
+                            <span class="wave-bar w-1 h-5 bg-acacia-gold rounded-full" style="animation-delay: 0.35s"></span>
+                        </div>
+                    </div>
+                    <button type="button" id="send-voice-btn" class="p-2.5 rounded-xl bg-acacia-gold hover:bg-acacia-amber text-white shadow-md transition-transform active:scale-95">
+                        <i data-lucide="send" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </footer>
+        </main>
+
+        <!-- 3. RIGHT DRAWER: Contact Info, Shared Media & Starred -->
+        <aside id="info-drawer" class="fixed lg:relative inset-y-0 right-0 w-80 max-w-full bg-white dark:bg-acacia-forest border-l border-stone-200 dark:border-acacia-forestLight shadow-2xl lg:shadow-none z-30 flex flex-col slide-panel translate-x-full hidden">
+            <div class="h-16 px-5 border-b border-stone-100 dark:border-acacia-forestLight flex items-center justify-between flex-shrink-0">
+                <h3 class="font-semibold text-stone-900 dark:text-acacia-cream">Chat Details</h3>
+                <button id="close-info-btn" class="p-1.5 rounded-full hover:bg-stone-100 dark:hover:bg-acacia-forestLight text-stone-500 dark:text-stone-300">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="flex-1 overflow-y-auto p-5 space-y-6">
+                <!-- Profile Header -->
+                <div class="flex flex-col items-center text-center">
+                    <img id="drawer-avatar" src="https://placehold.co/150x150/1B3B2B/FDF3D7?text=AW" alt="Profile" class="w-20 h-20 rounded-full object-cover ring-4 ring-acacia-lightGold dark:ring-acacia-gold/30 shadow-md mb-3">
+                    <h4 id="drawer-name" class="text-lg font-bold text-stone-900 dark:text-acacia-cream">Amina Wanjiku</h4>
+                    <p id="drawer-role" class="text-xs text-acacia-gold font-semibold">Product Designer • Nairobi</p>
+                    <p id="drawer-status" class="text-xs text-stone-500 dark:text-stone-400 mt-1">Active now</p>
+                </div>
+
+                <!-- Quick Actions -->
+                <div class="grid grid-cols-3 gap-2">
+                    <button id="drawer-pin-btn" class="flex flex-col items-center gap-1 p-2.5 rounded-xl bg-acacia-cream dark:bg-acacia-forestDark hover:bg-acacia-lightGold dark:hover:bg-acacia-forestLight transition-colors">
+                        <i data-lucide="pin" class="w-4 h-4 text-acacia-forest dark:text-acacia-gold"></i>
+                        <span id="drawer-pin-label" class="text-[11px] font-medium">Pin</span>
+                    </button>
+                    <button id="drawer-mute-btn" class="flex flex-col items-center gap-1 p-2.5 rounded-xl bg-acacia-cream dark:bg-acacia-forestDark hover:bg-acacia-lightGold dark:hover:bg-acacia-forestLight transition-colors">
+                        <i data-lucide="bell-off" class="w-4 h-4 text-acacia-forest dark:text-acacia-gold"></i>
+                        <span id="drawer-mute-label" class="text-[11px] font-medium">Mute</span>
+                    </button>
+                    <button id="drawer-clear-btn" class="flex flex-col items-center gap-1 p-2.5 rounded-xl bg-rose-50 dark:bg-rose-900/20 hover:bg-rose-100 dark:hover:bg-rose-900/40 text-rose-600 dark:text-rose-400 transition-colors">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        <span class="text-[11px] font-medium">Clear</span>
+                    </button>
+                </div>
+
+                <!-- Export Chat Transcript -->
+                <button type="button" id="drawer-export-btn" onclick="exportActiveChat()" class="w-full flex items-center justify-center gap-2 py-2 rounded-xl border border-stone-200 dark:border-acacia-forestLight hover:bg-acacia-cream dark:hover:bg-acacia-forestDark text-xs font-semibold text-acacia-forest dark:text-acacia-cream transition-colors">
+                    <i data-lucide="download" class="w-3.5 h-3.5 text-acacia-gold"></i>
+                    <span>Export Chat (.txt)</span>
+                </button>
+
+                <!-- About -->
+                <div class="border-t border-stone-100 dark:border-acacia-forestLight pt-4">
+                    <h5 class="text-[11px] font-bold uppercase tracking-wider text-stone-400 mb-1.5">About</h5>
+                    <p id="drawer-bio" class="text-xs text-stone-700 dark:text-stone-300 leading-relaxed"></p>
+                </div>
+                <!-- Shared Media, Files & Links Tabs -->
+                <div class="border-t border-stone-100 dark:border-acacia-forestLight pt-4">
+                    <div class="flex items-center gap-1 bg-acacia-cream dark:bg-acacia-forestDark p-1 rounded-xl mb-3">
+                        <button type="button" data-dtab="media" class="drawer-tab-btn flex-1 py-1.5 rounded-lg text-[11px] font-semibold bg-white dark:bg-acacia-forest text-acacia-forest dark:text-acacia-gold shadow-sm transition-colors">Media (<span id="drawer-media-count">0</span>)</button>
+                        <button type="button" data-dtab="files" class="drawer-tab-btn flex-1 py-1.5 rounded-lg text-[11px] font-medium text-stone-500 dark:text-stone-400 hover:text-stone-800 transition-colors">Files (<span id="drawer-files-count">0</span>)</button>
+                        <button type="button" data-dtab="links" class="drawer-tab-btn flex-1 py-1.5 rounded-lg text-[11px] font-medium text-stone-500 dark:text-stone-400 hover:text-stone-800 transition-colors">Links (<span id="drawer-links-count">0</span>)</button>
+                    </div>
+                    <div id="drawer-media-grid" class="grid grid-cols-3 gap-1.5">
+                        <!-- Dynamically populated -->
+                    </div>
+                    <div id="drawer-files-list" class="hidden space-y-2">
+                        <!-- Dynamically populated -->
+                    </div>
+                    <div id="drawer-links-list" class="hidden space-y-2">
+                        <!-- Dynamically populated -->
+                    </div>
+                </div>
+
+                <!-- Starred Messages in this chat -->
+                <div class="border-t border-stone-100 dark:border-acacia-forestLight pt-4">
+                    <div class="flex items-center justify-between mb-2">
+                        <h5 class="text-[11px] font-bold uppercase tracking-wider text-stone-400">Starred Messages</h5>
+                        <span id="drawer-starred-count" class="text-[11px] text-acacia-gold font-semibold">0</span>
+                    </div>
+                    <div id="drawer-starred-list" class="space-y-1.5">
+                        <!-- Dynamically populated -->
+                    </div>
+                </div>
+
+                <!-- Group Members (Hidden for DMs) -->
+                <div id="drawer-members-section" class="hidden border-t border-stone-100 dark:border-acacia-forestLight pt-4">
+                    <h5 class="text-[11px] font-bold uppercase tracking-wider text-stone-400 mb-2">Members</h5>
+                    <div id="drawer-members-list" class="space-y-1.5 text-xs">
+                        <!-- Dynamically populated -->
+                    </div>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <!-- Right-Click Chat Context Menu -->
+    <div id="chat-context-menu" class="hidden fixed bg-white dark:bg-acacia-forest border border-stone-200 dark:border-acacia-forestLight rounded-2xl shadow-2xl p-1.5 z-50 w-44 text-xs font-medium space-y-0.5">
+        <button type="button" id="ctx-pin" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-acacia-cream dark:hover:bg-acacia-forestLight text-left">
+            <i data-lucide="pin" class="w-3.5 h-3.5 text-acacia-gold"></i> <span>Pin / Unpin</span>
+        </button>
+        <button type="button" id="ctx-mute" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-acacia-cream dark:hover:bg-acacia-forestLight text-left">
+            <i data-lucide="bell-off" class="w-3.5 h-3.5 text-stone-500"></i> <span>Mute / Unmute</span>
+        </button>
+        <button type="button" id="ctx-unread" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-acacia-cream dark:hover:bg-acacia-forestLight text-left">
+            <i data-lucide="mail" class="w-3.5 h-3.5 text-stone-500"></i> <span>Mark Unread</span>
+        </button>
+        <div class="h-px bg-stone-100 dark:bg-acacia-forestLight my-1"></div>
+        <button type="button" id="ctx-delete" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-rose-50 dark:hover:bg-rose-900/30 text-rose-600 dark:text-rose-400 text-left">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> <span>Delete Chat</span>
+        </button>
+    </div>
+
+    <!-- New Chat / Group Modal -->
+    <div id="new-chat-modal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-acacia-forest w-full max-w-md rounded-2xl shadow-2xl border border-stone-200 dark:border-acacia-forestLight overflow-hidden">
+            <div class="px-5 py-4 border-b border-stone-100 dark:border-acacia-forestLight flex items-center justify-between">
+                <h3 class="font-bold text-base text-acacia-forest dark:text-acacia-cream">New Conversation</h3>
+                <button type="button" onclick="closeModal('new-chat-modal')" class="p-1.5 rounded-full hover:bg-stone-100 dark:hover:bg-acacia-forestLight"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <form id="new-chat-form" class="p-5 space-y-4">
+                <div class="flex gap-2">
+                    <button type="button" id="mode-direct-btn" class="flex-1 py-2 rounded-xl text-xs font-semibold bg-acacia-forest dark:bg-acacia-gold text-acacia-cream dark:text-acacia-forestDark transition-colors">Direct Message</button>
+                    <button type="button" id="mode-group-btn" class="flex-1 py-2 rounded-xl text-xs font-semibold bg-stone-100 dark:bg-acacia-forestDark text-stone-600 dark:text-stone-300 transition-colors">Create Group</button>
+                </div>
+                <div>
+                    <label id="new-name-label" class="block text-xs font-semibold text-stone-500 mb-1">Contact Name</label>
+                    <input type="text" id="new-contact-name" required placeholder="e.g., David Ochieng" class="w-full px-3.5 py-2 rounded-xl bg-acacia-cream dark:bg-acacia-forestDark border border-stone-200 dark:border-acacia-forestLight text-sm focus:border-acacia-gold focus:outline-none">
+                </div>
+                <div id="direct-role-field">
+                    <label class="block text-xs font-semibold text-stone-500 mb-1">Role / Location (optional)</label>
+                    <input type="text" id="new-contact-role" placeholder="e.g., Designer • Mombasa" class="w-full px-3.5 py-2 rounded-xl bg-acacia-cream dark:bg-acacia-forestDark border border-stone-200 dark:border-acacia-forestLight text-sm focus:border-acacia-gold focus:outline-none">
+                </div>
+                <div id="group-members-field" class="hidden">
+                    <label class="block text-xs font-semibold text-stone-500 mb-1">Select Members</label>
+                    <div id="group-member-checkboxes" class="max-h-36 overflow-y-auto space-y-1"></div>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('new-chat-modal')" class="px-4 py-2 rounded-xl text-xs font-semibold text-stone-500 hover:bg-stone-100 dark:hover:bg-acacia-forestLight">Cancel</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-acacia-gold hover:bg-acacia-amber text-white text-xs font-semibold shadow-sm">Start Chat</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Media Preview Staging Modal (Images, Videos & Documents) -->
+    <div id="image-preview-modal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-acacia-forest w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden border border-stone-200 dark:border-acacia-forestLight flex flex-col max-h-[90vh]">
+            <div class="px-5 py-3 border-b border-stone-100 dark:border-acacia-forestLight flex items-center justify-between flex-shrink-0">
+                <h3 id="staging-title" class="font-semibold text-sm text-acacia-forest dark:text-acacia-cream">Send Media (0)</h3>
+                <button type="button" onclick="cancelStaging()" class="p-1 rounded-full hover:bg-stone-100 dark:hover:bg-acacia-forestLight"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <div id="staging-main-preview" class="p-4 bg-stone-900 flex items-center justify-center min-h-[180px] max-h-72 overflow-hidden flex-shrink-0">
+                <!-- Active preview item -->
+            </div>
+            <div id="staging-thumb-tray" class="px-4 py-2.5 bg-acacia-cream/60 dark:bg-acacia-forestDark/60 border-b border-stone-100 dark:border-acacia-forestLight flex items-center gap-2 overflow-x-auto no-scrollbar">
+                <!-- Staged thumbnails with remove buttons -->
+            </div>
+            <form id="image-caption-form" class="p-4 flex gap-2 flex-shrink-0">
+                <input type="text" id="image-caption-input" placeholder="Add a caption..." class="flex-1 px-4 py-2 rounded-xl bg-acacia-cream dark:bg-acacia-forestDark border border-stone-200 dark:border-acacia-forestLight focus:border-acacia-gold focus:outline-none text-sm">
+                <button type="submit" class="px-4 py-2 rounded-xl bg-acacia-gold hover:bg-acacia-amber text-white font-semibold text-sm flex items-center gap-1.5 flex-shrink-0">
+                    <span>Send</span> <i data-lucide="send" class="w-4 h-4"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Camera / Video Capture Modal -->
+    <div id="camera-modal" class="hidden fixed inset-0 bg-black/85 backdrop-blur-md z-50 flex items-center justify-center p-4">
+        <div class="bg-acacia-forestDark w-full max-w-md rounded-3xl shadow-2xl overflow-hidden border border-acacia-forestLight text-white flex flex-col">
+            <div class="px-5 py-3.5 flex items-center justify-between border-b border-white/10">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="camera" class="w-4 h-4 text-acacia-amber"></i>
+                    <h3 class="font-semibold text-sm">Camera Capture</h3>
+                </div>
+                <button type="button" onclick="closeCameraModal()" class="p-1.5 rounded-full hover:bg-white/10"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <div class="relative bg-black aspect-[4/3] flex items-center justify-center overflow-hidden">
+                <video id="camera-video" autoplay playsinline muted class="w-full h-full object-cover"></video>
+                <div id="camera-fallback" class="hidden p-6 text-center space-y-2">
+                    <i data-lucide="video-off" class="w-10 h-10 text-acacia-amber mx-auto"></i>
+                    <p class="text-sm font-semibold">Camera unavailable or denied</p>
+                    <p class="text-xs text-stone-400">You can still upload photos or videos from your device.</p>
+                    <button type="button" onclick="closeCameraModal(); document.getElementById('image-file-input').click();" class="mt-2 px-4 py-2 rounded-xl bg-acacia-gold text-acacia-forestDark text-xs font-bold">Choose File Instead</button>
+                </div>
+                <span id="camera-rec-badge" class="hidden absolute top-3 left-3 px-2.5 py-1 rounded-full bg-rose-600 text-[11px] font-bold flex items-center gap-1.5 animate-pulse">
+                    <span class="w-2 h-2 rounded-full bg-white"></span> REC <span id="camera-rec-timer">0:00</span>
+                </span>
+            </div>
+            <div id="camera-controls" class="p-5 flex items-center justify-center gap-6 bg-acacia-forestDark">
+                <button type="button" id="camera-snap-btn" title="Take Photo" class="w-14 h-14 rounded-full bg-white text-acacia-forestDark hover:scale-105 transition-transform flex items-center justify-center shadow-lg ring-4 ring-white/30">
+                    <i data-lucide="camera" class="w-6 h-6"></i>
+                </button>
+                <button type="button" id="camera-record-btn" title="Record Video" class="w-12 h-12 rounded-full bg-rose-600 text-white hover:bg-rose-500 transition-colors flex items-center justify-center shadow-lg">
+                    <i data-lucide="video" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Enhanced Lightbox Modal (Images & Videos, Next/Prev, Zoom, Download) -->
+    <div id="lightbox-modal" onclick="closeModal('lightbox-modal')" class="hidden fixed inset-0 bg-black/95 z-50 flex flex-col items-center justify-between p-4">
+        <div class="w-full max-w-5xl flex items-center justify-between text-white z-10" onclick="event.stopPropagation()">
+            <span id="lightbox-counter" class="text-xs font-medium text-white/70">1 / 1</span>
+            <div class="flex items-center gap-2">
+                <button type="button" id="lightbox-zoom-btn" onclick="toggleLightboxZoom()" title="Toggle Zoom" class="p-2 rounded-full bg-white/10 hover:bg-white/20"><i data-lucide="zoom-in" class="w-5 h-5"></i></button>
+                <a id="lightbox-download-btn" href="#" download="acacia-media" title="Download" class="p-2 rounded-full bg-white/10 hover:bg-white/20"><i data-lucide="download" class="w-5 h-5"></i></a>
+                <button type="button" onclick="closeModal('lightbox-modal')" title="Close" class="p-2 rounded-full bg-white/10 hover:bg-white/20"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+        </div>
+
+        <div class="relative flex-1 w-full flex items-center justify-center overflow-hidden my-3" onclick="event.stopPropagation()">
+            <button type="button" id="lightbox-prev-btn" onclick="navigateLightbox(-1)" class="hidden absolute left-2 sm:left-6 z-10 p-3 rounded-full bg-white/10 hover:bg-white/25 text-white"><i data-lucide="chevron-left" class="w-6 h-6"></i></button>
+            <div id="lightbox-content" class="flex items-center justify-center max-w-full max-h-full overflow-auto">
+                <img id="lightbox-img" src="" alt="Zoomed media" class="max-w-full max-h-[78vh] rounded-xl shadow-2xl object-contain transition-transform duration-200 cursor-zoom-in" onclick="toggleLightboxZoom()">
+                <video id="lightbox-video" src="" controls class="hidden max-w-full max-h-[78vh] rounded-xl shadow-2xl"></video>
+            </div>
+            <button type="button" id="lightbox-next-btn" onclick="navigateLightbox(1)" class="hidden absolute right-2 sm:right-6 z-10 p-3 rounded-full bg-white/10 hover:bg-white/25 text-white"><i data-lucide="chevron-right" class="w-6 h-6"></i></button>
+        </div>
+
+        <p id="lightbox-caption" class="text-sm text-white/85 text-center max-w-xl truncate min-h-[20px]"></p>
+    </div>
+
+    <!-- Interactive Story Viewer Overlay -->
+    <div id="story-modal" class="hidden fixed inset-0 bg-black/95 z-50 flex items-center justify-center">
+        <div class="relative w-full max-w-sm h-full sm:h-[85vh] sm:rounded-3xl overflow-hidden bg-acacia-forestDark flex flex-col shadow-2xl">
+            <!-- Progress Bar -->
+            <div class="absolute top-0 inset-x-0 p-3 z-20 space-y-2.5 bg-gradient-to-b from-black/70 to-transparent">
+                <div class="h-1 bg-white/30 rounded-full overflow-hidden">
+                    <div id="story-progress-bar" class="h-full bg-acacia-amber w-0"></div>
+                </div>
+                <div class="flex items-center justify-between text-white">
+                    <div class="flex items-center gap-2.5">
+                        <img id="story-avatar" src="" class="w-9 h-9 rounded-full object-cover ring-2 ring-acacia-amber">
+                        <div>
+                            <p id="story-name" class="text-sm font-semibold leading-tight"></p>
+                            <p id="story-time" class="text-[11px] text-white/70"></p>
+                        </div>
+                    </div>
+                    <button onclick="closeStory()" class="p-1.5 rounded-full hover:bg-white/20"><i data-lucide="x" class="w-5 h-5"></i></button>
+                </div>
+            </div>
+            <!-- Story Content -->
+            <div id="story-bg" class="flex-1 flex flex-col items-center justify-center p-8 text-center text-white">
+                <p id="story-emoji" class="text-6xl mb-5 drop-shadow-lg"></p>
+                <p id="story-text" class="text-xl font-semibold leading-snug drop-shadow"></p>
+            </div>
+            <!-- Story Quick Reply -->
+            <form id="story-reply-form" class="p-4 bg-gradient-to-t from-black/80 to-transparent flex items-center gap-2">
+                <input type="text" id="story-reply-input" placeholder="Reply to this status..." class="flex-1 px-4 py-2.5 rounded-full bg-white/15 backdrop-blur-md text-white placeholder-white/60 text-sm border border-white/20 focus:outline-none focus:border-acacia-amber">
+                <button type="submit" class="p-2.5 rounded-full bg-acacia-gold text-white"><i data-lucide="send" class="w-4 h-4"></i></button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Full-Screen Voice/Video Call Overlay -->
+    <div id="call-modal" class="hidden fixed inset-0 bg-acacia-forestDark/95 backdrop-blur-xl z-50 flex flex-col items-center justify-between py-14 px-6 text-white">
+        <div class="text-center space-y-1">
+            <p id="call-type-label" class="text-xs font-semibold uppercase tracking-widest text-acacia-amber">Acacia Voice Call</p>
+            <h3 id="call-contact-name" class="text-2xl sm:text-3xl font-bold">Amina Wanjiku</h3>
+            <p id="call-status-timer" class="text-sm text-stone-300 font-mono">Connecting...</p>
+        </div>
+
+        <div class="relative flex items-center justify-center my-8">
+            <span class="call-ring absolute w-36 h-36 rounded-full border-2 border-acacia-gold"></span>
+            <span class="call-ring absolute w-36 h-36 rounded-full border-2 border-acacia-amber" style="animation-delay: 0.6s"></span>
+            <img id="call-avatar" src="" alt="Calling" class="relative w-32 h-32 rounded-full object-cover ring-4 ring-acacia-gold shadow-2xl">
+        </div>
+
+        <div class="flex items-center gap-4 sm:gap-6">
+            <button id="call-mute-btn" onclick="toggleCallBtn(this, 'mic-off', 'mic')" title="Mute Mic" class="p-4 rounded-full bg-white/10 hover:bg-white/20 transition-colors">
+                <i data-lucide="mic" class="w-6 h-6"></i>
+            </button>
+            <button id="call-cam-btn" onclick="toggleCallBtn(this, 'video-off', 'video')" title="Toggle Video" class="p-4 rounded-full bg-white/10 hover:bg-white/20 transition-colors">
+                <i data-lucide="video" class="w-6 h-6"></i>
+            </button>
+            <button id="call-speaker-btn" onclick="toggleCallBtn(this, 'volume-x', 'volume-2')" title="Toggle Speaker" class="p-4 rounded-full bg-white/10 hover:bg-white/20 transition-colors">
+                <i data-lucide="volume-2" class="w-6 h-6"></i>
+            </button>
+            <button onclick="endCall()" title="End Call" class="p-4 rounded-full bg-rose-600 hover:bg-rose-500 shadow-lg transition-transform active:scale-95">
+                <i data-lucide="phone-off" class="w-6 h-6"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Settings & Profile Modal -->
+    <div id="settings-modal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-acacia-forest w-full max-w-md rounded-2xl shadow-2xl border border-stone-200 dark:border-acacia-forestLight overflow-hidden flex flex-col max-h-[90vh]">
+            <div class="px-5 py-4 border-b border-stone-100 dark:border-acacia-forestLight flex items-center justify-between flex-shrink-0">
+                <h3 class="font-bold text-lg text-acacia-forest dark:text-acacia-cream">Settings & Profile</h3>
+                <button onclick="closeModal('settings-modal')" class="p-1.5 rounded-full hover:bg-stone-100 dark:hover:bg-acacia-forestLight"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="p-5 overflow-y-auto space-y-5">
+                <!-- User Profile -->
+                <div class="space-y-3">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-acacia-gold">Your Profile</h4>
+                    <div class="flex items-center gap-3">
+                        <div id="settings-avatar-preview" class="w-12 h-12 rounded-full bg-acacia-forest text-acacia-gold flex items-center justify-center font-bold text-lg ring-2 ring-acacia-gold/40">YO</div>
+                        <div class="flex-1 space-y-2">
+                            <input type="text" id="settings-name" placeholder="Your name" class="w-full px-3 py-1.5 rounded-lg bg-acacia-cream dark:bg-acacia-forestDark border border-stone-200 dark:border-acacia-forestLight text-sm focus:border-acacia-gold focus:outline-none">
+                            <input type="text" id="settings-bio" placeholder="Status message" class="w-full px-3 py-1.5 rounded-lg bg-acacia-cream dark:bg-acacia-forestDark border border-stone-200 dark:border-acacia-forestLight text-xs focus:border-acacia-gold focus:outline-none">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Chat Wallpaper -->
+                <div class="space-y-2 border-t border-stone-100 dark:border-acacia-forestLight pt-4">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-acacia-gold">Chat Wallpaper</h4>
+                    <div class="grid grid-cols-2 gap-2" id="wallpaper-options">
+                        <button type="button" data-wp="acacia" class="wp-btn p-2.5 rounded-xl border text-xs font-medium flex items-center gap-2 border-stone-200 dark:border-acacia-forestLight">
+                            <span class="w-4 h-4 rounded-full bg-acacia-gold/40 border border-acacia-gold"></span> Subtle Acacia
+                        </button>
+                        <button type="button" data-wp="cream" class="wp-btn p-2.5 rounded-xl border text-xs font-medium flex items-center gap-2 border-stone-200 dark:border-acacia-forestLight">
+                            <span class="w-4 h-4 rounded-full bg-acacia-cream border border-stone-300"></span> Warm Cream
+                        </button>
+                        <button type="button" data-wp="forest" class="wp-btn p-2.5 rounded-xl border text-xs font-medium flex items-center gap-2 border-stone-200 dark:border-acacia-forestLight">
+                            <span class="w-4 h-4 rounded-full bg-emerald-200 border border-emerald-500"></span> Forest Dusk
+                        </button>
+                        <button type="button" data-wp="pure" class="wp-btn p-2.5 rounded-xl border text-xs font-medium flex items-center gap-2 border-stone-200 dark:border-acacia-forestLight">
+                            <span class="w-4 h-4 rounded-full bg-white border border-stone-300"></span> Minimal Pure
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Font Family Selector -->
+                <div class="space-y-2.5 border-t border-stone-100 dark:border-acacia-forestLight pt-4">
+                    <div class="flex items-center justify-between">
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-acacia-gold">Font Family</h4>
+                        <button type="button" id="reset-font-btn" class="text-[11px] font-semibold text-acacia-forest dark:text-acacia-amber hover:underline">Reset to Default</button>
+                    </div>
+                    <!-- Live Preview Sentence -->
+                    <div class="p-3 rounded-xl bg-acacia-cream dark:bg-acacia-forestDark border border-stone-200 dark:border-acacia-forestLight">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-[10px] font-semibold uppercase tracking-wider text-stone-400">Live Preview</span>
+                            <span id="font-preview-name" class="text-[10px] font-bold text-acacia-gold">Inter</span>
+                        </div>
+                        <p id="font-preview-text" class="text-sm text-stone-800 dark:text-stone-100 leading-relaxed">
+                            The quick brown fox jumps over the lazy acacia tree. 0123456789 🌿
+                        </p>
+                    </div>
+                    <!-- Font Search Input -->
+                    <div class="relative">
+                        <i data-lucide="search" class="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-stone-400"></i>
+                        <input type="text" id="font-search-input" placeholder="Filter fonts (e.g., Poppins, Georgia, Aptos)..."
+                            class="w-full pl-8 pr-3 py-2 rounded-xl bg-acacia-cream dark:bg-acacia-forestDark text-xs text-stone-800 dark:text-stone-100 placeholder-stone-400 border border-stone-200 dark:border-acacia-forestLight focus:border-acacia-gold focus:outline-none">
+                    </div>
+                    <!-- Grouped Font List -->
+                    <div id="font-list-container" class="max-h-52 overflow-y-auto space-y-2 pr-1">
+                        <!-- Dynamically populated by JS -->
+                    </div>
+                </div>
+
+                <!-- Sound Effects -->
+                <div class="flex items-center justify-between border-t border-stone-100 dark:border-acacia-forestLight pt-4">
+                    <div>
+                        <p class="text-sm font-medium">Message Sounds</p>
+                        <p class="text-xs text-stone-400">Subtle audio chime on send & receive</p>
+                    </div>
+                    <input type="checkbox" id="settings-sound-toggle" class="w-5 h-5 accent-acacia-gold rounded cursor-pointer">
+                </div>
+
+                <!-- Keyboard Shortcuts Reference -->
+                <div class="border-t border-stone-100 dark:border-acacia-forestLight pt-4 space-y-1.5">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-acacia-gold">Keyboard Shortcuts</h4>
+                    <div class="grid grid-cols-2 gap-1.5 text-[11px] text-stone-600 dark:text-stone-300">
+                        <div class="flex items-center justify-between bg-acacia-cream dark:bg-acacia-forestDark px-2.5 py-1.5 rounded-lg">
+                            <span>Search chats</span><kbd class="font-mono text-[10px] font-bold text-acacia-gold">Ctrl+K</kbd>
+                        </div>
+                        <div class="flex items-center justify-between bg-acacia-cream dark:bg-acacia-forestDark px-2.5 py-1.5 rounded-lg">
+                            <span>Send message</span><kbd class="font-mono text-[10px] font-bold text-acacia-gold">Enter</kbd>
+                        </div>
+                        <div class="flex items-center justify-between bg-acacia-cream dark:bg-acacia-forestDark px-2.5 py-1.5 rounded-lg">
+                            <span>Paste image</span><kbd class="font-mono text-[10px] font-bold text-acacia-gold">Ctrl+V</kbd>
+                        </div>
+                        <div class="flex items-center justify-between bg-acacia-cream dark:bg-acacia-forestDark px-2.5 py-1.5 rounded-lg">
+                            <span>Close modal</span><kbd class="font-mono text-[10px] font-bold text-acacia-gold">Esc</kbd>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Reset Data -->
+                <div class="border-t border-stone-100 dark:border-acacia-forestLight pt-4 flex items-center justify-between gap-2">
+                    <span class="text-xs text-stone-500">Clear saved data & restore defaults</span>
+                    <div class="flex items-center gap-2">
+                        <button type="button" id="signout-btn" class="px-3 py-1.5 rounded-lg bg-stone-100 dark:bg-acacia-forestDark text-stone-700 dark:text-stone-200 text-xs font-semibold hover:bg-stone-200">Sign Out</button>
+                        <button type="button" id="reset-demo-btn" class="px-3 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-900/30 text-rose-600 dark:text-rose-400 text-xs font-semibold hover:bg-rose-100">Reset Demo</button>
+                    </div>
+                </div>
+            </div>
+            <div class="px-5 py-3 border-t border-stone-100 dark:border-acacia-forestLight flex justify-end gap-2 bg-acacia-cream/50 dark:bg-acacia-forestDark/40">
+                <button onclick="saveSettings()" class="px-5 py-2 rounded-xl bg-acacia-forest dark:bg-acacia-gold text-acacia-cream dark:text-acacia-forestDark text-sm font-semibold shadow-sm">Save Changes</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Forward Message Modal -->
+    <div id="forward-modal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-acacia-forest w-full max-w-sm rounded-2xl shadow-2xl border border-stone-200 dark:border-acacia-forestLight overflow-hidden">
+            <div class="px-5 py-4 border-b border-stone-100 dark:border-acacia-forestLight flex items-center justify-between">
+                <h3 class="font-bold text-base text-acacia-forest dark:text-acacia-cream">Forward Message</h3>
+                <button type="button" onclick="closeModal('forward-modal')" class="p-1.5 rounded-full hover:bg-stone-100 dark:hover:bg-acacia-forestLight"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <div id="forward-preview" class="px-5 py-2.5 bg-acacia-cream/60 dark:bg-acacia-forestDark/60 text-xs text-stone-600 dark:text-stone-300 border-b border-stone-100 dark:border-acacia-forestLight truncate"></div>
+            <div id="forward-contacts-list" class="p-3 max-h-64 overflow-y-auto space-y-1">
+                <!-- Populated dynamically -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Create Status / Story Modal -->
+    <div id="create-story-modal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-acacia-forest w-full max-w-sm rounded-2xl shadow-2xl border border-stone-200 dark:border-acacia-forestLight overflow-hidden">
+            <div class="px-5 py-4 border-b border-stone-100 dark:border-acacia-forestLight flex items-center justify-between">
+                <h3 class="font-bold text-base text-acacia-forest dark:text-acacia-cream">New Status Update</h3>
+                <button type="button" onclick="closeModal('create-story-modal')" class="p-1.5 rounded-full hover:bg-stone-100 dark:hover:bg-acacia-forestLight"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <form id="create-story-form" class="p-5 space-y-4">
+                <div id="story-compose-preview" class="h-36 rounded-2xl flex flex-col items-center justify-center p-4 text-center text-white shadow-inner transition-colors" style="background: linear-gradient(135deg, #1B3B2B, #28523E);">
+                    <span id="story-compose-emoji" class="text-3xl mb-1.5">🌿</span>
+                    <p id="story-compose-text-preview" class="text-sm font-semibold">Share what's on your mind...</p>
+                </div>
+                <input type="text" id="story-compose-input" required maxlength="120" placeholder="Type your status update..." class="w-full px-3.5 py-2 rounded-xl bg-acacia-cream dark:bg-acacia-forestDark border border-stone-200 dark:border-acacia-forestLight text-sm focus:border-acacia-gold focus:outline-none">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-1.5" id="story-bg-swatches">
+                        <button type="button" data-bg="linear-gradient(135deg, #1B3B2B, #28523E)" class="w-7 h-7 rounded-full ring-2 ring-acacia-gold" style="background: linear-gradient(135deg, #1B3B2B, #28523E);"></button>
+                        <button type="button" data-bg="linear-gradient(135deg, #D99B26, #B45309)" class="w-7 h-7 rounded-full" style="background: linear-gradient(135deg, #D99B26, #B45309);"></button>
+                        <button type="button" data-bg="linear-gradient(135deg, #3E3229, #10241A)" class="w-7 h-7 rounded-full" style="background: linear-gradient(135deg, #3E3229, #10241A);"></button>
+                        <button type="button" data-bg="linear-gradient(135deg, #065F46, #047857)" class="w-7 h-7 rounded-full" style="background: linear-gradient(135deg, #065F46, #047857);"></button>
+                    </div>
+                    <select id="story-emoji-select" class="px-2.5 py-1.5 rounded-xl bg-acacia-cream dark:bg-acacia-forestDark border border-stone-200 dark:border-acacia-forestLight text-sm focus:outline-none">
+                        <option value="🌿">🌿</option>
+                        <option value="✨">✨</option>
+                        <option value="☕">☕</option>
+                        <option value="🚀">🚀</option>
+                        <option value="🎉">🎉</option>
+                        <option value="🔥">🔥</option>
+                    </select>
+                </div>
+                <div class="flex justify-end gap-2">
+                    <button type="button" onclick="closeModal('create-story-modal')" class="px-4 py-2 rounded-xl text-xs font-semibold text-stone-500 hover:bg-stone-100 dark:hover:bg-acacia-forestLight">Cancel</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-acacia-gold hover:bg-acacia-amber text-white text-xs font-semibold shadow-sm">Post Status</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Create Poll Modal -->
+    <div id="poll-modal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-acacia-forest w-full max-w-sm rounded-2xl shadow-2xl border border-stone-200 dark:border-acacia-forestLight overflow-hidden">
+            <div class="px-5 py-4 border-b border-stone-100 dark:border-acacia-forestLight flex items-center justify-between">
+                <h3 class="font-bold text-base text-acacia-forest dark:text-acacia-cream flex items-center gap-2">
+                    <i data-lucide="bar-chart-2" class="w-4 h-4 text-acacia-gold"></i> Create Poll
+                </h3>
+                <button type="button" onclick="closeModal('poll-modal')" class="p-1.5 rounded-full hover:bg-stone-100 dark:hover:bg-acacia-forestLight"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <form id="poll-form" class="p-5 space-y-3">
+                <div>
+                    <label class="block text-xs font-semibold text-stone-500 mb-1">Question</label>
+                    <input type="text" id="poll-question" required placeholder="e.g., When should we meet?" class="w-full px-3.5 py-2 rounded-xl bg-acacia-cream dark:bg-acacia-forestDark border border-stone-200 dark:border-acacia-forestLight text-sm focus:border-acacia-gold focus:outline-none">
+                </div>
+                <div class="space-y-2">
+                    <label class="block text-xs font-semibold text-stone-500">Options</label>
+                    <input type="text" class="poll-option-input w-full px-3.5 py-2 rounded-xl bg-acacia-cream dark:bg-acacia-forestDark border border-stone-200 dark:border-acacia-forestLight text-sm focus:border-acacia-gold focus:outline-none" required placeholder="Option 1">
+                    <input type="text" class="poll-option-input w-full px-3.5 py-2 rounded-xl bg-acacia-cream dark:bg-acacia-forestDark border border-stone-200 dark:border-acacia-forestLight text-sm focus:border-acacia-gold focus:outline-none" required placeholder="Option 2">
+                    <input type="text" class="poll-option-input w-full px-3.5 py-2 rounded-xl bg-acacia-cream dark:bg-acacia-forestDark border border-stone-200 dark:border-acacia-forestLight text-sm focus:border-acacia-gold focus:outline-none" placeholder="Option 3 (optional)">
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('poll-modal')" class="px-4 py-2 rounded-xl text-xs font-semibold text-stone-500 hover:bg-stone-100 dark:hover:bg-acacia-forestLight">Cancel</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-acacia-gold hover:bg-acacia-amber text-white text-xs font-semibold shadow-sm">Send Poll</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Custom Quick Reply Templates Modal -->
+    <div id="templates-modal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-acacia-forest w-full max-w-sm rounded-2xl shadow-2xl border border-stone-200 dark:border-acacia-forestLight overflow-hidden">
+            <div class="px-5 py-4 border-b border-stone-100 dark:border-acacia-forestLight flex items-center justify-between">
+                <h3 class="font-bold text-base text-acacia-forest dark:text-acacia-cream flex items-center gap-2">
+                    <i data-lucide="zap" class="w-4 h-4 text-acacia-gold"></i> Quick Reply Templates
+                </h3>
+                <button type="button" onclick="closeModal('templates-modal')" class="p-1.5 rounded-full hover:bg-stone-100 dark:hover:bg-acacia-forestLight"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <div class="p-5 space-y-3">
+                <form id="add-template-form" class="flex gap-2">
+                    <input type="text" id="new-template-input" required placeholder="New snippet (e.g., Be right there!)" class="flex-1 px-3 py-2 rounded-xl bg-acacia-cream dark:bg-acacia-forestDark border border-stone-200 dark:border-acacia-forestLight text-xs focus:border-acacia-gold focus:outline-none">
+                    <button type="submit" class="px-3.5 py-2 rounded-xl bg-acacia-gold hover:bg-acacia-amber text-white text-xs font-semibold">Add</button>
+                </form>
+                <div id="templates-manage-list" class="max-h-52 overflow-y-auto space-y-1.5">
+                    <!-- Populated dynamically -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-20 left-1/2 -translate-x-1/2 bg-acacia-forest dark:bg-acacia-gold text-acacia-cream dark:text-acacia-forestDark px-4 py-2 rounded-full shadow-2xl text-xs sm:text-sm font-medium opacity-0 pointer-events-none transition-opacity duration-250 z-50 flex items-center gap-2">
+        <span id="toast-text">Notification</span>
+    </div>
+
+    <!-- Split-Screen Login / Create Account Modal (Acacia Theme) -->
+    <iframe id="acacia-landing" src="landing.html?app=messenger" title="Acacia home" class="fixed inset-0 w-full h-full border-0 bg-white hidden" style="z-index:40"></iframe>
+    <div id="auth-modal" class="hidden fixed inset-0 bg-acacia-forestDark/80 backdrop-blur-md z-50 flex items-center justify-center p-4">
+        <div class="w-full max-w-4xl bg-white dark:bg-acacia-forest rounded-3xl shadow-2xl overflow-hidden grid grid-cols-1 md:grid-cols-2 border border-stone-200 dark:border-acacia-forestLight">
+            <!-- Left Panel: Acacia Brand -->
+            <div class="relative bg-gradient-to-br from-acacia-forest via-acacia-forestLight to-acacia-forestDark text-white p-8 sm:p-10 flex flex-col justify-between overflow-hidden">
+                <div class="absolute -bottom-16 -left-16 w-56 h-56 rounded-full bg-acacia-gold/15 pointer-events-none"></div>
+                <div class="absolute -top-10 -right-10 w-40 h-40 rounded-full bg-acacia-amber/10 pointer-events-none"></div>
+                <div class="relative flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-acacia-gold flex items-center justify-center text-acacia-forestDark shadow-md">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5">
+                            <path d="M12 22v-9" />
+                            <path d="M12 13l-4-3" />
+                            <path d="M12 13l4-3" />
+                            <path d="M3 10c0-3.5 4-6 9-6s9 2.5 9 6c0 1.5-2 2.5-9 2.5S3 11.5 3 10z" />
+                        </svg>
+                    </div>
+                    <span class="font-bold text-lg tracking-tight">Acacia Messenger</span>
+                </div>
+                <div class="relative my-10 md:my-0 space-y-3">
+                    <h2 class="text-3xl sm:text-4xl font-bold tracking-tight">Welcome back</h2>
+                    <p class="text-base font-semibold text-acacia-lightGold">All your conversations, in one place</p>
+                    <p class="text-sm text-stone-200/85 leading-relaxed">Messages, media, voice notes and teams stay right where you left them. Sign in and carry on.</p>
+                </div>
+                <p class="relative text-xs text-acacia-lightGold/75">Acacia Workspace & Messaging Suite</p>
+            </div>
+
+            <!-- Right Panel: Form -->
+            <div class="relative p-7 sm:p-9 bg-white dark:bg-acacia-forest flex flex-col justify-center">
+                <button type="button" onclick="dismissAuthModal()" title="Close" class="absolute top-4 right-4 p-1.5 rounded-full hover:bg-stone-100 dark:hover:bg-acacia-forestLight text-stone-400">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+                <div class="flex items-center justify-between mb-6 pr-6">
+                    <h3 id="auth-heading" class="text-xl font-bold text-acacia-forest dark:text-acacia-cream">Create account</h3>
+                    <div class="inline-flex bg-acacia-cream dark:bg-acacia-forestDark p-1 rounded-xl border border-stone-200 dark:border-acacia-forestLight">
+                        <button type="button" id="auth-tab-login" onclick="switchAuthMode('login')" class="px-3 py-1 rounded-lg text-xs font-semibold text-stone-600 dark:text-stone-300 transition-colors">Login</button>
+                        <button type="button" id="auth-tab-signup" onclick="switchAuthMode('signup')" class="px-3 py-1 rounded-lg text-xs font-semibold bg-white dark:bg-acacia-forest text-acacia-forest dark:text-acacia-gold shadow-sm transition-colors">Create account</button>
+                    </div>
+                </div>
+
+                <form id="auth-form" class="space-y-3">
+                    <input type="email" id="auth-email" required placeholder="Email address" class="w-full px-4 py-2.5 rounded-xl bg-acacia-cream/60 dark:bg-acacia-forestDark border border-stone-200 dark:border-acacia-forestLight text-sm focus:border-acacia-gold focus:outline-none">
+                    <input type="text" id="auth-org" placeholder="Company name" class="w-full px-4 py-2.5 rounded-xl bg-acacia-cream/60 dark:bg-acacia-forestDark border border-stone-200 dark:border-acacia-forestLight text-sm focus:border-acacia-gold focus:outline-none">
+                    <input type="password" id="auth-password" required placeholder="Password" class="w-full px-4 py-2.5 rounded-xl bg-acacia-cream/60 dark:bg-acacia-forestDark border border-stone-200 dark:border-acacia-forestLight text-sm focus:border-acacia-gold focus:outline-none">
+                    <select id="auth-role" class="auth-signup-only w-full px-4 py-2.5 rounded-xl bg-acacia-cream/60 dark:bg-acacia-forestDark border border-stone-200 dark:border-acacia-forestLight text-sm focus:border-acacia-gold focus:outline-none">
+                        <option value="Admin">Admin</option>
+                        <option value="Member">Member</option>
+                        <option value="Manager">Manager</option>
+                    </select>
+                    <label class="flex items-center gap-2 text-xs text-stone-600 dark:text-stone-300 cursor-pointer">
+                        <input type="checkbox" checked class="w-4 h-4 accent-acacia-gold rounded"> Remember me
+                    </label>
+                    <input type="text" id="auth-fullname" placeholder="Full name" class="auth-signup-only w-full px-4 py-2.5 rounded-xl bg-acacia-cream/60 dark:bg-acacia-forestDark border border-stone-200 dark:border-acacia-forestLight text-sm focus:border-acacia-gold focus:outline-none">
+                    <input type="password" id="auth-confirm-password" placeholder="Confirm password" class="auth-signup-only w-full px-4 py-2.5 rounded-xl bg-acacia-cream/60 dark:bg-acacia-forestDark border border-stone-200 dark:border-acacia-forestLight text-sm focus:border-acacia-gold focus:outline-none">
+                    <button type="submit" id="auth-submit-btn" class="w-full py-2.5 rounded-xl bg-acacia-gold hover:bg-acacia-amber text-white font-semibold text-sm shadow-md transition-colors">Create account</button>
+                </form>
+
+                <p class="text-xs text-stone-500 dark:text-stone-400 text-center mt-4">
+                    <span id="auth-switch-label">Already have an account?</span>
+                    <button type="button" id="auth-switch-link" onclick="switchAuthMode(authMode === 'signup' ? 'login' : 'signup')" class="text-acacia-gold font-semibold hover:underline ml-1">Login</button>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    
+
+    
+    
+    <script src="config.js"></script>
+    <script src="script.js"></script>
+    <script src="sync.js"></script>
+    <script src="pwa.js"></script>
+    <script>window.ACX_APP = 'Messenger';</script>
+    <script src="acacia-support.js"></script>
+    <script src="acacia-help.js"></script>
+</body>
+</html>
