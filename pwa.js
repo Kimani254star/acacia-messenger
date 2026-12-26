@@ -14,7 +14,7 @@
     const hidden = () => { try { return !!sessionStorage.getItem(KEY); } catch (e) { return false; } };
 
     const show = () => {
-        if (button || !prompt || !document.body) return;
+        if (button || !document.body || standalone() || hidden()) return;
         button = document.createElement('div');
         button.style.cssText = 'position:fixed;right:16px;bottom:140px;z-index:2147483000;display:flex;align-items:center;gap:6px;background:#1B3B2B;color:#fff;border-radius:999px;padding:5px 6px;font:600 13px system-ui,Segoe UI,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.28)';
         button.innerHTML = '<button type="button" style="border:0;background:none;color:inherit;font:inherit;padding:4px 4px 4px 10px;cursor:pointer">Install app</button>' +
@@ -25,7 +25,13 @@
                 remove();
                 return;
             }
-            if (!prompt) return;
+            if (!prompt) {
+                // iPhone and some browsers have no install prompt, so say how to do it by hand
+                const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+                alert(ios ? 'To install: tap Share, then "Add to Home Screen".'
+                          : 'To install: open the browser menu, then choose "Install app" or "Add to Home screen".');
+                return;
+            }
             const p = prompt;
             prompt = null;
             remove();
@@ -38,9 +44,10 @@
     window.addEventListener('beforeinstallprompt', e => {
         e.preventDefault();
         prompt = e;
-        if (standalone() || hidden()) return;
         if (document.body) show();
         else document.addEventListener('DOMContentLoaded', show, { once: true });
     });
+    // show the button even if the browser never offers its own prompt
+    window.addEventListener('load', () => setTimeout(show, 3000));
     window.addEventListener('appinstalled', remove);
 })();

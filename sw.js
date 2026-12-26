@@ -1,5 +1,5 @@
 // Network first, so updates show at once; the saved copy is used when offline.
-const CACHE = 'acacia-messenger-v4';
+const CACHE = 'acacia-messenger-v5';
 const FILES = ['./', 'index.html', 'landing.html', 'style.css', 'config.js', 'script.js', 'sync.js', 'pwa.js', 'acacia-help.js', 'acacia-support.js',
     'manifest.webmanifest', 'favicon-32.png', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png'];
 
