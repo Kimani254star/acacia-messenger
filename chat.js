@@ -89,9 +89,12 @@
         b.style.cssText = 'position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:60;width:min(340px,92vw);background:#1B3B2B;color:#fff;border-radius:14px;padding:12px;font:13px system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.3)';
         const f = 'width:100%;box-sizing:border-box;margin-top:6px;padding:8px;border-radius:8px;border:0;color:#111';
         b.innerHTML = '<b>Turn on chat</b><div>People will find you by this number.</div>' +
-            `<input name="phone" type="tel" required aria-label="Your phone number" placeholder="Your phone, e.g. 0712 345 678" style="${f}">` +
+            // hidden email field, then password, then phone: autofill then leaves the phone box alone
+            '<input type="email" autocomplete="username" data-user readonly tabindex="-1" aria-hidden="true" style="display:none">' +
             `<input name="pass" type="password" required aria-label="Acacia password" placeholder="Your Acacia password" autocomplete="current-password" style="${f}">` +
+            `<input name="phone" type="tel" required aria-label="Your phone number" placeholder="Your phone, e.g. 0712 345 678" autocomplete="tel" style="${f}">` +
             '<button style="margin-top:8px;border:0;border-radius:8px;padding:8px 14px;background:#D99B26;color:#fff;font-weight:700">Turn on</button><div data-err role="alert"></div>';
+        b.querySelector('[data-user]').value = who().email;
         b.addEventListener('submit', async e => {
             e.preventDefault();
             const u = who();
