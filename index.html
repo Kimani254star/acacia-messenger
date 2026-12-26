@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Messenger</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#1B3B2B">
+<script src="pwa.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;font:15px system-ui,sans-serif;background:#efeae2;color:#111}
+[hidden]{display:none!important}
+.screen{max-width:600px;margin:auto;height:100dvh;display:flex;flex-direction:column;background:#fff}
+header{background:#1B3B2B;color:#fff;padding:14px;display:flex;gap:10px;align-items:center}header b{flex:1}
+button{border:0;border-radius:20px;background:#D99B26;color:#fff;padding:9px 16px;font:600 14px system-ui;cursor:pointer}
+input{width:100%;padding:11px;border:1px solid #ccc;border-radius:10px;font:inherit}
+form.box{display:grid;gap:10px;padding:20px}
+.list{flex:1;overflow-y:auto}
+.row{display:block;width:100%;text-align:left;background:#fff;color:#111;border-radius:0;border-bottom:1px solid #eee;font-weight:400}
+.row small{display:block;color:#666;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#msgs{background:#efeae2;padding:10px;display:flex;flex-direction:column;gap:6px}
+.m{max-width:80%;padding:7px 10px;border-radius:10px;background:#fff;white-space:pre-wrap;overflow-wrap:anywhere;align-self:flex-start}
+.m.mine{align-self:flex-end;background:#d9fdd3}.m small{color:#777;font-size:11px;margin-left:8px}.read{color:#0a84ff}
+#send{display:flex;gap:8px;padding:8px}
+</style>
+</head>
+<body>
+<section id="auth" class="screen">
+  <header><b>Messenger</b></header>
+  <form class="box" id="authForm">
+    <input id="name" placeholder="Your name" autocomplete="name" hidden>
+    <input id="phone" type="tel" placeholder="Phone number, e.g. 0712 345 678" autocomplete="tel" hidden>
+    <input id="email" placeholder="Phone number or email" autocomplete="username" required>
+    <input id="pass" type="password" placeholder="Password" autocomplete="current-password" required>
+    <button id="go">Sign in</button>
+    <button type="button" id="swap">Create account</button>
+    <div id="err" role="alert"></div>
+  </form>
+</section>
+<section id="home" class="screen" hidden>
+  <header><b id="me"></b><button id="add">New chat</button><button id="out">Sign out</button></header>
+  <div class="list" id="chats"></div>
+</section>
+<section id="chat" class="screen" hidden>
+  <header><button id="back" aria-label="Back">←</button><b id="who"></b></header>
+  <div class="list" id="msgs"></div>
+  <form id="send"><input id="text" placeholder="Message" maxlength="4000" autocomplete="off"><button>Send</button></form>
+</section>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
