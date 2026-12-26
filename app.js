@@ -650,41 +650,7 @@ window.__SUPA_KEY__ = "sb_publishable_x-dPR7pzhvJgag9soW0I8w_yfKTmi6A";
             lucide.createIcons();
         }
 
-        // WhatsApp / SMS / Call links for the open chat: these really reach the other person.
-        function renderPhoneBar() {
-            let bar = document.getElementById('phone-bar');
-            const c = activeContact();
-            if (!c || c.isGroup) { bar?.remove(); return; }
-            if (!bar) {
-                const input = document.getElementById('message-input');
-                const form = input?.closest('form') || input?.parentElement;
-                if (!form) return;
-                bar = document.createElement('div');
-                bar.id = 'phone-bar';
-                bar.className = 'flex flex-wrap items-center gap-2 px-3 py-1.5 text-xs font-semibold';
-                form.parentElement.insertBefore(bar, form);
-                bar.addEventListener('click', e => {
-                    const action = e.target.dataset.phone;
-                    const who = activeContact();
-                    if (!action || !who) return;
-                    if (action === 'edit') {
-                        const value = prompt('Phone number for ' + who.name, who.phone || '');
-                        if (value === null) return;
-                        who.phone = value.trim();
-                        saveState();
-                        renderPhoneBar();
-                        return;
-                    }
-                });
-            }
-            const btn = (action, label) => `<button type="button" data-phone="${action}" class="px-3 py-1 rounded-full border border-acacia-gold text-acacia-gold">${label}</button>`;
-            bar.innerHTML = c.phone
-                ? btn('edit', escapeHtml(c.phone) + ' (edit)')
-                : btn('edit', '+ Add phone number to reach ' + escapeHtml(c.name));
-        }
-
         function renderHeaderAndDrawer() {
-            renderPhoneBar();
             const c = activeContact();
             if (!c) return;
 
@@ -3066,4 +3032,71 @@ window.ACX_APP = 'Messenger';
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build); else build();
+})();
+
+/* ===== contacts: add and edit name and number ===== */
+;(function () {
+    const inp = 'width:100%;box-sizing:border-box;padding:10px;margin-top:8px;border:1px solid #ccc;border-radius:10px;font:inherit;color:#111;background:#fff';
+    const btn = 'border:0;border-radius:999px;padding:8px 14px;font:600 13px system-ui,sans-serif;cursor:pointer;';
+    const digits = p => (p || '').replace(/\D/g, '').replace(/^0(\d{9})$/, '254$1');
+    let editing = null;
+
+    const box = document.createElement('dialog');
+    box.style.cssText = 'border:0;border-radius:16px;padding:16px;width:min(380px,94vw);max-height:85vh;font:14px system-ui,sans-serif';
+    box.innerHTML = '<form><b></b><input name="who" required aria-label="Name" placeholder="Name" style="' + inp + '">' +
+        '<input name="num" type="tel" required aria-label="Phone number" placeholder="Phone number, e.g. 0712 345 678" style="' + inp + '">' +
+        '<div style="display:flex;gap:8px;margin-top:10px"><button style="' + btn + 'background:#1B3B2B;color:#fff">Save</button>' +
+        '<button type="button" data-close style="' + btn + '">Close</button></div></form><div data-list style="margin-top:12px"></div>';
+    document.body.appendChild(box);
+    const form = box.querySelector('form'), list = box.querySelector('[data-list]');
+
+    function draw() {
+        form.querySelector('b').textContent = editing ? 'Edit contact' : 'Add contact';
+        list.innerHTML = state.contacts.filter(c => !c.isGroup).map(c =>
+            '<div style="display:flex;gap:6px;align-items:center;border-top:1px solid #eee;padding:8px 0"><div style="flex:1;min-width:0"><b>' + escapeHtml(c.name) +
+            '</b><div style="color:#666">' + escapeHtml(c.phone || 'No number') + '</div></div>' +
+            '<button type="button" data-edit="' + escapeHtml(c.id) + '" style="' + btn + '">Edit</button>' +
+            '<button type="button" data-chat="' + escapeHtml(c.id) + '" style="' + btn + 'background:#D99B26;color:#fff">Chat</button></div>').join('');
+    }
+
+    box.addEventListener('click', e => {
+        if (e.target.matches('[data-close]')) return box.close();
+        const c = state.contacts.find(x => x.id === (e.target.dataset.edit || e.target.dataset.chat));
+        if (!c) return;
+        if (e.target.dataset.chat) { box.close(); return selectContact(c.id); }
+        editing = c.id;
+        form.who.value = c.name;
+        form.num.value = c.phone || '';
+        draw();
+        form.who.focus();
+    });
+
+    form.addEventListener('submit', e => {
+        e.preventDefault();
+        const name = form.who.value.trim(), phone = form.num.value.trim(), n = digits(phone);
+        if (!name || n.length < 10) return showToast('Enter a name and a full phone number');
+        if (state.contacts.some(c => !c.isGroup && c.id !== editing && digits(c.phone) === n)) return showToast('That number is already in your contacts');
+        let c = state.contacts.find(x => x.id === editing);
+        if (!c) {
+            c = { id: 'c_' + Date.now(), role: 'Contact', bio: '', isGroup: false, online: false, pinned: false, muted: false, unread: 0, messages: [],
+                  avatar: 'https://placehold.co/100x100/1B3B2B/D99B26?text=' + encodeURIComponent(name.slice(0, 2).toUpperCase()) };
+            state.contacts.unshift(c);
+        }
+        c.name = name;
+        c.phone = phone;
+        editing = null;
+        form.reset();
+        saveState();
+        renderContactList();
+        renderHeaderAndDrawer();
+        draw();
+        showToast('Contact saved');
+    });
+
+    const add = document.createElement('button');
+    add.type = 'button';
+    add.textContent = '+ Add contact';
+    add.className = 'px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap bg-acacia-gold text-white';
+    add.addEventListener('click', () => { editing = null; form.reset(); draw(); box.showModal(); });
+    document.getElementById('filter-tabs')?.appendChild(add);
 })();
