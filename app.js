@@ -275,13 +275,20 @@ window.__SUPA_KEY__ = "sb_publishable_x-dPR7pzhvJgag9soW0I8w_yfKTmi6A";
             e.preventDefault();
             const val = id => document.getElementById(id).value.trim();
             const button = document.getElementById('auth-submit-btn');
-            if (authMode === 'signup') {
-                if (val('auth-password') !== val('auth-confirm-password')) return showToast('Passwords do not match');
-                showToast('Finish creating your account in Acacia Books, then log in here.');
-                window.open('https://acacia-books.vercel.app/', '_blank', 'noopener');
-                return switchAuthMode('login');
+            const signup = authMode === 'signup';
+            if (signup && val('auth-password') !== val('auth-confirm-password')) return showToast('Passwords do not match');
+            if (signup || !val('auth-org')) {
+                // a Messenger account: made and checked here, no Books needed
+                button.disabled = true;
+                const error = await window.acxChat.account(signup
+                    ? ['acxm_register', { p_name: val('auth-fullname'), p_phone: val('auth-phone'), p_email: val('auth-email'), p_password: val('auth-password') }]
+                    : ['acxm_signin', { p_email: val('auth-email'), p_password: val('auth-password') }]);
+                button.disabled = false;
+                if (error) return showToast(error);
+                document.getElementById('auth-password').value = '';
+                dismissAuthModal();
+                return hideLanding();
             }
-            if (!val('auth-org')) return showToast('Enter your company name');
             if (val('auth-phone').replace(/\D/g, '').length < 9) return showToast('Enter your phone number');
             button.disabled = true;
             button.textContent = 'Signing in…';
@@ -319,6 +326,7 @@ window.__SUPA_KEY__ = "sb_publishable_x-dPR7pzhvJgag9soW0I8w_yfKTmi6A";
         }
 
         // Hooks the landing page calls
+        window.showRegisterForm = () => openAuth('signup');
         window.acaciaHideLanding = hideLanding;
         window.openLogin = () => openAuth('login');
         window.showRegisterForm = () => openAuth('signup');
@@ -2376,7 +2384,22 @@ window.__SUPA_KEY__ = "sb_publishable_x-dPR7pzhvJgag9soW0I8w_yfKTmi6A";
         } catch (e) { showToast('Messaging is off: ' + e.message); }
     }
 
-    window.acxChat = { send, join };
+    async function account([fn, args]) {
+        try {
+            const r = await rpc(fn, args);
+            if (r.error) return r.error;
+            const user = { email: args.p_email.trim().toLowerCase(), local: true, name: r.name, phone: r.phone };
+            localStorage.setItem('loggedInUser', JSON.stringify(user));
+            localStorage.setItem('acx_sessions', '[]');
+            localStorage.setItem(key('token'), r.token);
+            window.acaciaSync.local(user);
+            state.profile.name = r.name;
+            state.profile.phone = r.phone;
+            saveState();
+        } catch (e) { return e.message; }
+    }
+
+    window.acxChat = { send, join, account };
     setInterval(poll, 4000);
 })();
 
@@ -2521,11 +2544,14 @@ window.__SUPA_KEY__ = "sb_publishable_x-dPR7pzhvJgag9soW0I8w_yfKTmi6A";
         user = signedIn;
         const owner = user.companyId + '|' + user.email;
         if (get(OWNER_KEY) && get(OWNER_KEY) !== owner) {
+            user = null; // do not upload while clearing
             // never show one person's chats to the next person on a shared device
             [STORAGE_KEY, PENDING_KEY, SEEN_KEY].forEach(del);
             apply(getDefaultState());
         }
         put(OWNER_KEY, owner);
+        user = signedIn;
+        if (user.local) { user = null; return; } // Messenger accounts keep chats on this device
         lastSaved = JSON.stringify(snapshot());
         sync();
         beat();
@@ -2553,6 +2579,11 @@ window.__SUPA_KEY__ = "sb_publishable_x-dPR7pzhvJgag9soW0I8w_yfKTmi6A";
     }
 
     async function logout() {
+        if (readJson(USER_KEY, {}).local) {
+            del(SESS_KEY);
+            del(USER_KEY);
+            return location.reload();
+        }
         clearTimeout(timer);
         await sync();
         readJson(SESS_KEY, []).forEach(t => fetch(BASE + 'rpc/acx_logout', {
@@ -2565,10 +2596,10 @@ window.__SUPA_KEY__ = "sb_publishable_x-dPR7pzhvJgag9soW0I8w_yfKTmi6A";
         location.reload();
     }
 
-    window.acaciaSync = { login, logout };
+    window.acaciaSync = { login, logout, local: start };
 
     const saved = readJson(USER_KEY, null);
-    if (saved && saved.email && readJson(SESS_KEY, []).length) {
+    if (saved && saved.email && (saved.local || readJson(SESS_KEY, []).length)) {
         if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => start(saved));
         else start(saved);
     }
