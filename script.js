@@ -587,7 +587,46 @@
             lucide.createIcons();
         }
 
+        // WhatsApp / SMS / Call links for the open chat: these really reach the other person.
+        function renderPhoneBar() {
+            let bar = document.getElementById('phone-bar');
+            const c = activeContact();
+            if (!c || c.isGroup) { bar?.remove(); return; }
+            if (!bar) {
+                const input = document.getElementById('message-input');
+                const form = input?.closest('form') || input?.parentElement;
+                if (!form) return;
+                bar = document.createElement('div');
+                bar.id = 'phone-bar';
+                bar.className = 'flex flex-wrap items-center gap-2 px-3 py-1.5 text-xs font-semibold';
+                form.parentElement.insertBefore(bar, form);
+                bar.addEventListener('click', e => {
+                    const action = e.target.dataset.phone;
+                    const who = activeContact();
+                    if (!action || !who) return;
+                    if (action === 'edit') {
+                        const value = prompt('Phone number for ' + who.name, who.phone || '');
+                        if (value === null) return;
+                        who.phone = value.trim();
+                        saveState();
+                        renderPhoneBar();
+                        return;
+                    }
+                    let n = (who.phone || '').replace(/[^\d+]/g, '');
+                    if (/^0\d{9}$/.test(n)) n = '+254' + n.slice(1); // Kenyan numbers typed as 07.. / 01..
+                    const text = encodeURIComponent(document.getElementById('message-input')?.value.trim() || '');
+                    if (action === 'wa') window.open('https://wa.me/' + n.replace('+', '') + (text ? '?text=' + text : ''), '_blank', 'noopener');
+                    else location.href = action === 'sms' ? 'sms:' + n + (text ? '?body=' + text : '') : 'tel:' + n;
+                });
+            }
+            const btn = (action, label) => `<button type="button" data-phone="${action}" class="px-3 py-1 rounded-full border border-acacia-gold text-acacia-gold">${label}</button>`;
+            bar.innerHTML = c.phone
+                ? '<span class="text-stone-500">Send by:</span>' + btn('wa', 'WhatsApp') + btn('sms', 'SMS') + btn('call', 'Call') + btn('edit', 'Edit number')
+                : btn('edit', '+ Add phone number to reach ' + escapeHtml(c.name));
+        }
+
         function renderHeaderAndDrawer() {
+            renderPhoneBar();
             const c = activeContact();
             if (!c) return;
 
@@ -980,6 +1019,7 @@
             };
 
             c.messages.push(newMsg);
+            window.acxChat?.send(c, newMsg);
             cancelComposerMode();
             playTone('send');
             saveState();
@@ -1462,6 +1502,7 @@
         function saveSettings() {
             state.profile.name = document.getElementById('settings-name').value.trim() || 'You';
             state.profile.bio = document.getElementById('settings-bio').value.trim() || 'Available on Acacia Messenger';
+            state.profile.phone = document.getElementById('settings-phone').value.trim();
             state.soundEnabled = document.getElementById('settings-sound-toggle').checked;
             saveState();
             closeModal('settings-modal');
@@ -1624,6 +1665,7 @@
             document.getElementById('settings-btn').addEventListener('click', () => {
                 document.getElementById('settings-name').value = state.profile.name || 'You';
                 document.getElementById('settings-bio').value = state.profile.bio || '';
+                document.getElementById('settings-phone').value = state.profile.phone || '';
                 document.getElementById('settings-sound-toggle').checked = !!state.soundEnabled;
                 document.querySelectorAll('.wp-btn').forEach(b => {
                     const active = b.dataset.wp === (state.wallpaper || 'acacia');
@@ -2092,6 +2134,7 @@
                         avatar: `https://placehold.co/100x100/1B3B2B/D99B26?text=${initials}`,
                         online: true,
                         isGroup: false,
+                        phone: document.getElementById('new-contact-phone').value.trim(),
                         pinned: false,
                         muted: false,
                         unread: 0,
